@@ -114,7 +114,7 @@ impl Drop for Clipboard {
 
 enum State {
     Locked,
-    Unlocking { result: mpsc::Receiver<Result<vault::Loaded, String>>, with_password: bool },
+    Unlocking { result: mpsc::Receiver<Result<vault::Loaded, String>> },
     Unlocked(Vec<vault::Entry>),
 }
 
@@ -236,12 +236,11 @@ impl App {
     fn unlock(&mut self, ctx: &egui::Context, password: Zeroizing<String>) {
         let (send, result) = mpsc::channel();
         let ctx = ctx.clone();
-        let with_password = !password.is_empty();
         thread::spawn(move || {
             let _ = send.send(vault::load(&password));
             ctx.request_repaint();
         });
-        self.state = State::Unlocking { result, with_password };
+        self.state = State::Unlocking { result };
         self.say(Tone::Info, "Unlocking…");
     }
 
@@ -559,8 +558,7 @@ impl eframe::App for App {
         }
 
         let was_unlocking = matches!(self.state, State::Unlocking { .. });
-        if let State::Unlocking { result, with_password } = &self.state {
-            let with_password = *with_password;
+        if let State::Unlocking { result } = &self.state {
             match result.try_recv() {
                 Ok(Ok(loaded)) => {
                     if loaded.entries.is_empty() {
@@ -579,11 +577,7 @@ impl eframe::App for App {
                 }
                 Ok(Err(error)) => {
                     self.state = State::Locked;
-                    if with_password {
-                        self.say(Tone::Error, error);
-                    } else {
-                        self.say(Tone::Warning, "That did not work. Check the Bitwarden app, or use your master password.");
-                    }
+                    self.say(Tone::Error, error);
                 }
                 Err(mpsc::TryRecvError::Disconnected) => {
                     self.state = State::Locked;

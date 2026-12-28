@@ -162,8 +162,27 @@ fn run_with_input(
         let text = std::str::from_utf8(&out).map_err(|_| "bw returned invalid text")?;
         Ok(Zeroizing::new(text.trim().to_owned()))
     } else {
-        let message = String::from_utf8_lossy(&err);
-        Err(message.trim().lines().last().unwrap_or("Bitwarden CLI did not finish").to_owned())
+        Err(failure(&String::from_utf8_lossy(&err), status.is_some(), prompted.load(Ordering::Relaxed)))
+    }
+}
+
+/// What to tell the person when the CLI fails. `exited` is false if it had to be killed,
+/// and `prompted` is true if that was because it asked for the master password.
+fn failure(stderr: &str, exited: bool, prompted: bool) -> String {
+    if prompted {
+        return "The Bitwarden desktop app did not unlock it. Check that it is set up as the README \
+                describes, or use your master password."
+            .into();
+    }
+    if !exited {
+        return "Bitwarden CLI did not finish in time".into();
+    }
+    match stderr.trim().lines().last() {
+        Some(line) if line.starts_with("You are not logged in") => {
+            "The Bitwarden CLI is not logged in. Run `bw login` in a terminal.".into()
+        }
+        Some(line) => line.to_owned(),
+        None => "Bitwarden CLI failed without saying why".into(),
     }
 }
 
@@ -538,6 +557,14 @@ mod save_tests {
             buffer.write_all(&part).unwrap();
         }
         assert_eq!(*buffer.0, [part; 4].concat());
+    }
+
+    #[test]
+    fn explains_why_the_cli_failed() {
+        assert_eq!(failure("Invalid master password.\n", true, false), "Invalid master password.");
+        assert!(failure("You are not logged in.", true, false).contains("bw login"));
+        assert!(failure("? Master password: [input is hidden]", false, true).contains("desktop app"));
+        assert_eq!(failure("Unlocking...", false, false), "Bitwarden CLI did not finish in time");
     }
 
     #[test]
