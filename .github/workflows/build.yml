@@ -133,4 +133,4 @@ jobs:
           sha256sum *.dmg *.exe *.AppImage > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" *.dmg *.exe *.AppImage SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
-            --notes "Unsigned builds. On macOS, drag Authizi to Applications, open it once, then allow it under System Settings > Privacy & Security > Open Anyway. On Windows, SmartScreen may warn: More info > Run anyway. On Linux, run chmod +x on the AppImage first. The Windows and Linux builds have not been tried on a real desktop."
+            --notes "Unsigned builds. On macOS, drag Authizi to Applications, open it once, then allow it under System Settings > Privacy & Security > Open Anyway. On Windows, SmartScreen may warn: More info > Run anyway. On Linux, run chmod +x on the AppImage first. Not every feature has been tried on Windows, and the Linux build has not been tried on a real desktop."
