@@ -15,7 +15,8 @@ A small native app written in Rust.
 </div>
 
 > [!NOTE]
-> Unofficial project, not made or endorsed by Bitwarden. The Windows and Linux builds pass CI but have not been tried on a real desktop.
+> Unofficial project, not made or endorsed by Bitwarden. On Windows, unlocking with Windows Hello has been tried
+> on Windows 11, but not every feature has. The Linux build passes CI but has not been tried on a real desktop.
 
 ## Why this exists
 
@@ -33,26 +34,79 @@ is worth paying for, and it supports the people who build Bitwarden.
 - Lives in the menu bar or system tray, or as an ordinary window; can start at login
 - Locks after 5 minutes and when the screen locks
 
-## Download
+## Setup
 
-Get a build for macOS, Windows or Linux from the [Releases page](https://github.com/gwinlabs/authizi/releases).
-The builds are not signed by a registered developer:
+Authizi reads your vault through the official Bitwarden command line tool (`bw`), so set that up too.
+
+### 1. Install Authizi
+
+Get a build from the [Releases page](https://github.com/gwinlabs/authizi/releases). The builds are not signed by a
+registered developer:
 
 - **macOS:** drag Authizi to Applications, open it once, then allow it under System Settings > Privacy & Security > Open Anyway.
 - **Windows:** if SmartScreen warns, choose More info > Run anyway.
 - **Linux:** run `chmod +x authizi-linux-x86_64.AppImage` first.
 
-## Getting started
+### 2. Install the Bitwarden CLI
 
-You need the [Bitwarden CLI](https://bitwarden.com/help/cli/), logged in with `bw login`, and an **Authenticator key**
-saved on a login. The Bitwarden desktop app is only needed to unlock without typing your password.
+| System | How |
+|---|---|
+| macOS | `brew install bitwarden-cli` |
+| Windows | `winget install --id Bitwarden.CLI`. The npm version (`bw.cmd`) is not supported. |
+| Linux | See [Bitwarden's instructions](https://bitwarden.com/help/cli/). |
 
-- On Windows, use the standalone `bw.exe` (on your `PATH`, or set `BW_PATH`); the npm `bw.cmd` is not supported.
-- Started at login, Authizi does not see your shell's `PATH`, so a `bw` installed through nvm is not found.
-- On Linux, the tray icon needs a desktop that shows status icons (GNOME needs an extension).
+### 3. Log in
 
-To build from source, install [Rust](https://rustup.rs), then run `./scripts/bundle-mac.sh` on macOS
-(the app lands in `target/`) or `cargo build --release` on Windows and Linux.
+In a new terminal:
+
+```sh
+bw login
+```
+
+You do this once. Signing in to the Bitwarden desktop app or browser extension does not sign in the CLI.
+If your account is on the EU server, run `bw config server https://vault.bitwarden.eu` first.
+
+You can now open Authizi and unlock with your master password.
+
+### 4. Unlock with Touch ID or Windows Hello (optional)
+
+This goes through the Bitwarden desktop app (version 2026.9.0 or newer).
+
+1. Install the desktop app:
+   - **Windows:** use the installer from [bitwarden.com](https://bitwarden.com/download/) or
+     `winget install --id Bitwarden.Bitwarden --source winget`. **The Microsoft Store version does not work**; uninstall it first.
+   - **macOS:** keep it in the Applications folder.
+   - **Linux:** use the `.deb`, `.rpm` or Snap package.
+2. Sign in with the same account as in step 3.
+3. In its settings, under Security, turn on unlock with Touch ID, Windows Hello or system authentication.
+4. Leave it running, and check from a terminal:
+
+   ```sh
+   bw unlock
+   ```
+
+   You should be asked for your fingerprint, face or PIN. Then run `bw lock`.
+
+### 5. Add your codes
+
+Authizi lists every login that has an **Authenticator key**. Add one in Bitwarden, or import from Google
+Authenticator or a website's setup QR code inside Authizi.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| `Bitwarden CLI (bw) not found` | Restart Authizi after installing the CLI. If it persists, set `BW_PATH` to the full path of `bw` (`bw.exe` on Windows). |
+| `The Bitwarden CLI is not logged in` | Run `bw login` (step 3). |
+| `The Bitwarden desktop app did not unlock it` | Check step 4. If `bw unlock` still asks for your master password, try turning on **Allow browser integration** in the desktop app. |
+| The desktop app is installed somewhere unusual | Set `BITWARDEN_DESKTOP_PROXY_PATH` to the `desktop_proxy` program in its folder. |
+| Started at login, `bw` is not found | Authizi does not see your shell's `PATH` then, so set `BW_PATH`. This affects a `bw` installed through nvm. |
+| No tray icon on Linux | Your desktop needs to show status icons (GNOME needs an extension). |
+
+## Build from source
+
+Install [Rust](https://rustup.rs), then run `./scripts/bundle-mac.sh` on macOS (the app lands in `target/`) or
+`cargo build --release` on Windows and Linux. Windows also needs the Visual Studio C++ build tools.
 
 ## Security
 
